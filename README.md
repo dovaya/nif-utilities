@@ -119,6 +119,10 @@ older than the one it was built on.
    in this step.
 4. Click **Apply** to modify the files.
 
+For a complete example, see the step-by-step guide
+[Fixing the hair of KS Hairdos SSE](docs/ks-hairdos-sse-guide.md). It covers Mod
+Organizer 2 and Vortex, backups, and testing in the game.
+
 ### Backups
 
 The original files are saved next to the NIF folder, in a folder with a name such as
