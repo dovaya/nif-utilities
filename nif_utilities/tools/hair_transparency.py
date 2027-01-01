@@ -7,8 +7,9 @@ tool switches hair to alpha TESTING only, so every pixel is solid or absent.
 For each hair shape, in its NiAlphaProperty:
   * "Enable Blending" is switched off.
   * "Enable Testing" is switched on, with the test function "Greater".
-  * The threshold is kept, but a threshold of 0 becomes 40. If the user gives a
-    threshold, it is set to that number instead.
+  * A threshold of 0 means that there is none yet, so it is set to the given one
+    (40 by default). Any other threshold is kept, unless the user forces the
+    given one on all hair.
 So flags 4845 become 4844. Strand edges get harder; that is the trade-off.
 
 A hair shape is one whose shader type is Hair Tint, or that has the flag "Hair
@@ -19,7 +20,7 @@ alone. Nothing except the NiAlphaProperty is changed.
 import struct
 
 from nif_utilities.nif import Nif
-from nif_utilities.tools.base import NumberOption, Result, Tool
+from nif_utilities.tools.base import CheckOption, NumberOption, Result, Tool
 
 
 SHADER_TYPE_HAIR_TINT = 6
@@ -61,7 +62,7 @@ def _alpha_offset(nif, block_id):
     return offset
 
 
-def fix_hair(original, threshold=None):
+def fix_hair(original, threshold=40, force=False):
     nif = Nif(original)
     data = bytearray(original)
     changes = []
@@ -86,7 +87,7 @@ def fix_hair(original, threshold=None):
         flags, old_threshold = struct.unpack_from("<HB", data, offset)
         new_flags = flags & ~ALPHA_BLENDING & ~ALPHA_FUNCTION_MASK
         new_flags |= ALPHA_TESTING | ALPHA_FUNCTION_GREATER
-        new_threshold = threshold if threshold is not None else old_threshold or 40
+        new_threshold = threshold if force or not old_threshold else old_threshold
         if (new_flags, new_threshold) != (flags, old_threshold):
             struct.pack_into("<HB", data, offset, new_flags, new_threshold)
             changes.append(
@@ -108,10 +109,17 @@ TOOL = Tool(
         NumberOption(
             key="threshold",
             label="Alpha threshold",
-            help="1 to 255. Higher makes hair thinner. Empty keeps each file's own value.",
+            help=(
+                "1 to 255, higher makes hair thinner. Only used for hair that has no\n"
+                "value yet (0). Hair that already has a value keeps it."
+            ),
             minimum=1,
             maximum=255,
             default=40,
+        ),
+        CheckOption(
+            key="force",
+            label="Force this alpha threshold on all hair, even if it already has a value",
         ),
     ),
 )

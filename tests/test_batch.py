@@ -30,7 +30,7 @@ class BatchTest(unittest.TestCase):
 
     def run_tool(self, folder, backup_folder=None):
         paths = batch.find_nifs(folder)
-        results = batch.process_files(folder, paths, TOOL, {"threshold": None}, backup_folder)
+        results = batch.process_files(folder, paths, TOOL, {}, backup_folder)
         return {result.path.as_posix(): result.status for result in results}
 
     def read(self, folder):

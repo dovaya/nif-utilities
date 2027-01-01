@@ -48,18 +48,17 @@ class GuiTest(unittest.TestCase):
         self.finish(app)
         self.assertIn("1 changed", app.status.get())
         self.assertIn("Originals saved in", app.status.get())
-        self.assertEqual(
-            self.nif.read_bytes(), make_nif([("Hair", HAIR_TINT, 0, (4844, 40))])
-        )
+        self.assertEqual(self.nif.read_bytes(), FIXED)
 
-    def test_empty_threshold_keeps_the_old_one(self):
+    def test_force_threshold(self):
         app = App(self.root)
-        self.assertEqual(app.option_values["threshold"].get(), "40")
-        app.option_values["threshold"].set("")
+        app.option_values["force"].set(True)
         app.folder.set(str(self.folder))
         app.run_button.invoke()
         self.finish(app)
-        self.assertEqual(self.nif.read_bytes(), FIXED)
+        self.assertEqual(
+            self.nif.read_bytes(), make_nif([("Hair", HAIR_TINT, 0, (4844, 40))])
+        )
 
     @unittest.skipUnless(sys.platform == "win32", "only Windows shows the logo of Tk")
     def test_logo_is_replaced(self):
@@ -82,6 +81,9 @@ class GuiTest(unittest.TestCase):
             app.option_values["threshold"].set("300")
             app.run_button.invoke()
             self.assertIn("from 1 to 255", warning.call_args.args[1])
+            app.option_values["threshold"].set("")
+            app.run_button.invoke()
+            self.assertEqual(warning.call_count, 3)
         self.assertEqual(self.nif.read_bytes(), BROKEN)
 
     def test_switching_tools(self):

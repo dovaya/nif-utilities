@@ -13,29 +13,34 @@ class Result(NamedTuple):
 
 @dataclass(frozen=True)
 class NumberOption:
-    """A whole number that the user can change. Left empty, it is None."""
+    """A whole number that the user can change."""
 
     key: str  # the name of the argument of Tool.process
     label: str
     help: str
     minimum: int
     maximum: int
-    default: int | None = None  # what the field starts with
+    default: int
 
     def parse(self, text):
-        text = text.strip()
-        if not text:
-            return None
         try:
             value = int(text)
         except ValueError:
             value = None
         if value is None or not self.minimum <= value <= self.maximum:
             raise ValueError(
-                f"{self.label} must be empty or a whole number "
+                f"{self.label} must be a whole number "
                 f"from {self.minimum} to {self.maximum}."
             )
         return value
+
+
+@dataclass(frozen=True)
+class CheckOption:
+    """A box that the user can tick. It starts unticked."""
+
+    key: str
+    label: str
 
 
 @dataclass(frozen=True)
@@ -52,4 +57,4 @@ class Tool:
     description: str
     action: str  # the text on the button
     process: Callable[..., Result]
-    options: tuple[NumberOption, ...] = ()
+    options: tuple[NumberOption | CheckOption, ...] = ()

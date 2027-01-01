@@ -19,6 +19,10 @@ The tools are for **Skyrim LE (2011)** files. Special Edition files are skipped.
    Subfolders are included.
 4. Click **Preview** to see what would change, or **Fix hair** to do it.
 
+**Alpha threshold:** hair needs a value above 0 here. The app gives hair that has
+none (0) the value in the box, which starts at 40. Hair that already has a value
+keeps it, unless you tick **Force this alpha threshold on all hair**.
+
 **To undo it:** the originals of all changed files are saved next to your folder,
 in a folder named like `meshes_backup_20270101_120000`. Copy its contents back
 over your folder.
@@ -47,9 +51,9 @@ The window, folder search, preview, backups and error handling then work for it
 without changes. With more than one tool, a list to choose from appears at the
 top of the window.
 
-A tool can ask for numbers with `NumberOption`. Anything else, such as a second
-file to copy data from, needs a new kind of option in `tools/base.py` and
-`gui.py`.
+A tool can ask for numbers with `NumberOption` and show a tick box with
+`CheckOption`. Anything else, such as a second file to copy data from, needs a
+new kind of option in `tools/base.py` and `gui.py`.
 
 ### Publish a version
 

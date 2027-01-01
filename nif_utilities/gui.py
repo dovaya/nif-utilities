@@ -10,6 +10,7 @@ from tkinter import filedialog, font, messagebox, ttk
 
 from nif_utilities import batch
 from nif_utilities.tools import TOOLS
+from nif_utilities.tools.base import CheckOption
 
 
 TITLE = "NIF Utilities"
@@ -22,7 +23,7 @@ class App:
         self.root = root
         self.tools = tools
         self.tool = None
-        self.option_values = {}  # option key -> StringVar
+        self.option_values = {}  # option key -> Tk variable
         self.messages = queue.Queue()
         self.stopping = threading.Event()
         self.running = False
@@ -76,7 +77,7 @@ class App:
 
         self.options_frame = ttk.Frame(frame)
         self.options_frame.grid(row=4, sticky="ew")
-        self.option_entries = []
+        self.option_widgets = []
 
         buttons = ttk.Frame(frame)
         buttons.grid(row=5, sticky="ew", pady=10)
@@ -126,12 +127,17 @@ class App:
         for widget in self.options_frame.winfo_children():
             widget.destroy()
         self.option_values = {}
-        self.option_entries = []
+        self.option_widgets = []
         for row, option in enumerate(tool.options):
-            start = "" if option.default is None else str(option.default)
-            value = self.option_values[option.key] = tk.StringVar(value=start)
+            if isinstance(option, CheckOption):
+                value = self.option_values[option.key] = tk.BooleanVar()
+                box = ttk.Checkbutton(self.options_frame, text=option.label, variable=value)
+                box.grid(row=row, column=0, columnspan=3, sticky="w", pady=(8, 0))
+                self.option_widgets.append(box)
+                continue
+            value = self.option_values[option.key] = tk.StringVar(value=option.default)
             entry = ttk.Entry(self.options_frame, textvariable=value, width=6)
-            self.option_entries.append(entry)
+            self.option_widgets.append(entry)
             ttk.Label(self.options_frame, text=option.label).grid(
                 row=row, column=0, sticky="w", pady=(8, 0)
             )
@@ -161,8 +167,7 @@ class App:
                 raise ValueError("Please choose the folder with your NIF files first.")
             folder = Path(text).resolve()
             options = {
-                option.key: option.parse(self.option_values[option.key].get())
-                for option in self.tool.options
+                option.key: self._read_option(option) for option in self.tool.options
             }
             backup_folder = None if preview else batch.new_backup_folder(folder)
         except (OSError, ValueError) as exc:
@@ -181,6 +186,10 @@ class App:
             target=self._work, args=(folder, self.tool, options, backup_folder), daemon=True
         ).start()
         self.root.after(POLL_MS, self._poll)
+
+    def _read_option(self, option):
+        value = self.option_values[option.key].get()
+        return value if isinstance(option, CheckOption) else option.parse(value)
 
     def _work(self, folder, tool, options, backup_folder):
         """Runs in its own thread, so it may only talk to the window via messages."""
@@ -269,7 +278,7 @@ class App:
             self.choose_button,
             self.preview_button,
             self.run_button,
-            *self.option_entries,
+            *self.option_widgets,
         ):
             widget.configure(state=state)
         self.tool_picker.configure(state="disabled" if running else "readonly")

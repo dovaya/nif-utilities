@@ -21,10 +21,13 @@ class FixHairTest(unittest.TestCase):
         self.check([("H", 0, 1 << 18, (4845, 9))], [("H", 0, 1 << 18, (4844, 9))])
 
     def test_threshold(self):
-        self.check([("H", HAIR_TINT, 0, (4845, 0))], [("H", HAIR_TINT, 0, (4844, 40))])
-        self.check(
-            [("H", HAIR_TINT, 0, (4844, 50))], [("H", HAIR_TINT, 0, (4844, 99))], threshold=99
-        )
+        def hair(threshold):
+            return [("H", HAIR_TINT, 0, (4844, threshold))]
+
+        self.check(hair(0), hair(40))
+        self.check(hair(0), hair(99), threshold=99)
+        self.check(hair(50), hair(50), threshold=99)
+        self.check(hair(50), hair(99), threshold=99, force=True)
 
     def test_left_alone(self):
         fixed = [("Hair", HAIR_TINT, 0, (4844, 128))]
