@@ -33,6 +33,11 @@ class GuiTest(unittest.TestCase):
         patch = mock.patch("nif_utilities.gui.new_log_path", return_value=self.log)
         patch.start()
         self.addCleanup(patch.stop)
+        patch = mock.patch(
+            "nif_utilities.gui.settings_path", return_value=self.folder.with_name("app.ini")
+        )
+        patch.start()
+        self.addCleanup(patch.stop)
 
     def close_window(self):
         self.root.destroy()
@@ -85,6 +90,20 @@ class GuiTest(unittest.TestCase):
         (saved,) = backups.glob("meshes_backup_*/hair.nif")
         self.assertEqual(saved.read_bytes(), BROKEN)
         self.assertEqual(list(self.folder.parent.glob("meshes_backup_*")), [])
+
+    def test_folders_are_remembered(self):
+        app = App(self.root)
+        app.folder.set(f'"{self.folder}"')
+        app.backup_box.invoke()
+        app.backup_parent.set(str(self.folder.parent))
+        app.preview_button.invoke()
+        self.finish(app)
+
+        restarted = App(self.root)
+        self.assertEqual(restarted.folder.get(), str(self.folder))
+        self.assertTrue(restarted.custom_backup.get())
+        self.assertEqual(restarted.backup_parent.get(), str(self.folder.parent))
+        self.assertEqual(str(restarted.backup_entry["state"]), "normal")
 
     def test_nothing_is_changed_without_a_log(self):
         self.log.mkdir()  # makes it impossible to write the log

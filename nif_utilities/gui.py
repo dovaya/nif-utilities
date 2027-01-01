@@ -11,6 +11,7 @@ from tkinter import filedialog, font, messagebox, ttk
 
 from nif_utilities import batch
 from nif_utilities.log import RunLog, new_log_path
+from nif_utilities.settings import Settings, settings_path
 from nif_utilities.tools import TOOLS
 from nif_utilities.tools.base import CheckOption
 
@@ -34,6 +35,7 @@ class App:
         root.title(TITLE)
         root.protocol("WM_DELETE_WINDOW", self.close)
         self._build()
+        self._load_settings()
         self.select_tool(tools[0])
         root.update_idletasks()
         # The list of files can shrink, so that the window fits on small screens.
@@ -206,6 +208,20 @@ class App:
         # Windows puts quotes around a path copied with "Copy as path".
         return variable.get().strip().strip('"')
 
+    def _load_settings(self):
+        settings = Settings.load(settings_path())
+        self.folder.set(settings.nif_folder)
+        self.custom_backup.set(settings.use_custom_backup)
+        self.backup_parent.set(settings.custom_backup_folder)
+        self._update_backup_state()
+
+    def _save_settings(self):
+        Settings(
+            nif_folder=self._read_path(self.folder),
+            use_custom_backup=self.custom_backup.get(),
+            custom_backup_folder=self._read_path(self.backup_parent),
+        ).save(settings_path())
+
     def _new_backup_folder(self, folder):
         if not self.custom_backup.get():
             return batch.new_backup_folder(folder)
@@ -235,6 +251,7 @@ class App:
         except (OSError, ValueError) as exc:
             messagebox.showwarning(TITLE, str(exc), parent=self.root)
             return
+        self._save_settings()
 
         self.results.delete(*self.results.get_children())
         self.counts = Counter()
