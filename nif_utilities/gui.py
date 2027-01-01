@@ -1,0 +1,296 @@
+"""The window. It is built from TOOLS, so a new tool needs no changes here."""
+
+import queue
+import sys
+import threading
+import tkinter as tk
+from collections import Counter
+from pathlib import Path
+from tkinter import filedialog, font, messagebox, ttk
+
+from nif_utilities import batch
+from nif_utilities.tools import TOOLS
+
+
+TITLE = "NIF Utilities"
+POLL_MS = 50
+ROWS_PER_POLL = 200  # keeps the window responsive in huge folders
+
+
+class App:
+    def __init__(self, root, tools=TOOLS):
+        self.root = root
+        self.tools = tools
+        self.tool = None
+        self.option_values = {}  # option key -> StringVar
+        self.messages = queue.Queue()
+        self.stopping = threading.Event()
+        self.running = False
+        self.closing = False
+
+        root.title(TITLE)
+        root.protocol("WM_DELETE_WINDOW", self.close)
+        self._build()
+        self.select_tool(tools[0])
+        root.update_idletasks()
+        root.minsize(root.winfo_reqwidth(), root.winfo_reqheight())
+
+    def _build(self):
+        line = font.nametofont("TkDefaultFont").metrics("linespace")
+        heading = font.nametofont("TkDefaultFont").copy()
+        heading.configure(size=14, weight="bold")
+        self.heading_font = heading  # Tk forgets fonts that Python has dropped
+        # The default row height is in pixels and cuts off text on sharp screens.
+        ttk.Style(self.root).configure("Treeview", rowheight=line + 6)
+
+        frame = ttk.Frame(self.root, padding=12)
+        frame.pack(fill="both", expand=True)
+        frame.columnconfigure(0, weight=1)
+        frame.rowconfigure(6, weight=1)
+
+        self.tool_picker = ttk.Combobox(
+            frame, state="readonly", values=[tool.name for tool in self.tools]
+        )
+        self.tool_picker.bind(
+            "<<ComboboxSelected>>",
+            lambda _: self.select_tool(self.tools[self.tool_picker.current()]),
+        )
+        if len(self.tools) > 1:
+            self.tool_picker.grid(row=0, sticky="ew", pady=(0, 10))
+
+        self.heading = ttk.Label(frame, font=heading)
+        self.heading.grid(row=1, sticky="w")
+        self.description = ttk.Label(frame, wraplength=line * 38, justify="left")
+        self.description.grid(row=2, sticky="w", pady=(4, 10))
+
+        folder_row = ttk.Frame(frame)
+        folder_row.grid(row=3, sticky="ew")
+        folder_row.columnconfigure(0, weight=1)
+        self.folder = tk.StringVar()
+        self.folder_entry = ttk.Entry(folder_row, textvariable=self.folder, width=60)
+        self.folder_entry.grid(row=0, column=0, sticky="ew", padx=(0, 6))
+        self.choose_button = ttk.Button(
+            folder_row, text="Choose folder...", command=self.choose_folder
+        )
+        self.choose_button.grid(row=0, column=1)
+
+        self.options_frame = ttk.Frame(frame)
+        self.options_frame.grid(row=4, sticky="ew")
+        self.option_entries = []
+
+        buttons = ttk.Frame(frame)
+        buttons.grid(row=5, sticky="ew", pady=10)
+        self.preview_button = ttk.Button(
+            buttons, text="Preview", command=lambda: self.start(preview=True)
+        )
+        self.run_button = ttk.Button(buttons, command=lambda: self.start(preview=False))
+        self.stop_button = ttk.Button(
+            buttons, text="Stop", command=self.stopping.set, state="disabled"
+        )
+        for button in (self.preview_button, self.run_button, self.stop_button):
+            button.pack(side="left", padx=(0, 6))
+        ttk.Label(buttons, text="Originals are always backed up first.").pack(side="left")
+
+        results = ttk.Frame(frame)
+        results.grid(row=6, sticky="nsew")
+        results.columnconfigure(0, weight=1)
+        results.rowconfigure(0, weight=1)
+        self.results = ttk.Treeview(results, columns=("result",), height=12)
+        self.results.heading("#0", text="File", anchor="w")
+        self.results.heading("result", text="Result", anchor="w")
+        self.results.column("#0", width=line * 32)
+        self.results.column("result", width=line * 8, stretch=False)
+        self.results.tag_configure(batch.FAILED, foreground="#b00020")
+        self.results.tag_configure(batch.SKIPPED, foreground="#666666")
+        self.results.grid(row=0, column=0, sticky="nsew")
+        scrollbar = ttk.Scrollbar(results, command=self.results.yview)
+        scrollbar.grid(row=0, column=1, sticky="ns")
+        self.results.configure(yscrollcommand=scrollbar.set)
+
+        self.progress = ttk.Progressbar(frame)
+        self.progress.grid(row=7, sticky="ew", pady=(10, 4))
+        self.status = tk.StringVar()
+        ttk.Label(
+            frame, textvariable=self.status, wraplength=line * 38, justify="left"
+        ).grid(row=8, sticky="w")
+
+    def select_tool(self, tool):
+        self.tool = tool
+        self.tool_picker.current(self.tools.index(tool))
+        self.heading.configure(text=tool.name)
+        self.description.configure(
+            text=f"{tool.description}\nFor Skyrim LE (2011) files only, not Special Edition."
+        )
+        self.run_button.configure(text=tool.action)
+
+        for widget in self.options_frame.winfo_children():
+            widget.destroy()
+        self.option_values = {}
+        self.option_entries = []
+        for row, option in enumerate(tool.options):
+            value = self.option_values[option.key] = tk.StringVar()
+            entry = ttk.Entry(self.options_frame, textvariable=value, width=6)
+            self.option_entries.append(entry)
+            ttk.Label(self.options_frame, text=option.label).grid(
+                row=row, column=0, sticky="w", pady=(8, 0)
+            )
+            entry.grid(row=row, column=1, padx=6, pady=(8, 0))
+            ttk.Label(self.options_frame, text=option.help).grid(
+                row=row, column=2, sticky="w", pady=(8, 0)
+            )
+
+        self.results.delete(*self.results.get_children())
+        self.progress.configure(value=0)
+        self.status.set("Choose the folder with your NIF files. Subfolders are included.")
+
+    def choose_folder(self):
+        folder = filedialog.askdirectory(
+            title="Choose the folder with your NIF files",
+            initialdir=self.folder.get() or None,
+            mustexist=True,
+        )
+        if folder:
+            self.folder.set(str(Path(folder)))
+
+    def start(self, preview):
+        # Windows puts quotes around a path copied with "Copy as path".
+        text = self.folder.get().strip().strip('"')
+        try:
+            if not text or not Path(text).is_dir():
+                raise ValueError("Please choose the folder with your NIF files first.")
+            folder = Path(text).resolve()
+            options = {
+                option.key: option.parse(self.option_values[option.key].get())
+                for option in self.tool.options
+            }
+            backup_folder = None if preview else batch.new_backup_folder(folder)
+        except (OSError, ValueError) as exc:
+            messagebox.showwarning(TITLE, str(exc), parent=self.root)
+            return
+
+        self.results.delete(*self.results.get_children())
+        self.counts = Counter()
+        self.total = 0
+        self.backup_folder = backup_folder
+        self.stopping.clear()
+        self._set_running(True)
+        self.progress.configure(value=0)
+        self.status.set("Looking for NIF files...")
+        threading.Thread(
+            target=self._work, args=(folder, self.tool, options, backup_folder), daemon=True
+        ).start()
+        self.root.after(POLL_MS, self._poll)
+
+    def _work(self, folder, tool, options, backup_folder):
+        """Runs in its own thread, so it may only talk to the window via messages."""
+        error = None
+        try:
+            paths = batch.find_nifs(folder)
+            self.messages.put(("total", len(paths)))
+            results = batch.process_files(folder, paths, tool, options, backup_folder)
+            while not self.stopping.is_set() and (result := next(results, None)):
+                self.messages.put(("file", result))
+        except Exception as exc:
+            error = exc
+        self.messages.put(("done", error))
+
+    def _poll(self):
+        for _ in range(ROWS_PER_POLL):
+            try:
+                kind, value = self.messages.get_nowait()
+            except queue.Empty:
+                break
+            if kind == "total":
+                self.total = value
+                self.progress.configure(maximum=max(value, 1))
+            elif kind == "file":
+                self._show(value)
+            else:
+                self._finish(value)
+                return
+        done = self.counts.total()
+        self.progress.configure(value=done)
+        if self.total:
+            self.status.set(f"Working... {done} of {self.total}")
+        self.root.after(POLL_MS, self._poll)
+
+    def _show(self, result):
+        self.counts[result.status] += 1
+        if not result.details:
+            return  # already fine: only counted, so that the rest stands out
+        label = {
+            batch.CHANGED: "Changed" if self.backup_folder else "Will change",
+            batch.UNCHANGED: "Already fine",
+            batch.SKIPPED: "Skipped",
+            batch.FAILED: "Failed",
+        }[result.status]
+        row = self.results.insert(
+            "", "end", text=str(result.path), values=(label,), tags=(result.status,), open=True
+        )
+        for detail in result.details:
+            self.results.insert(row, "end", text=detail, tags=(result.status,))
+
+    def _finish(self, error):
+        self._set_running(False)
+        if self.closing:
+            self.root.destroy()
+            return
+        counts = self.counts
+        done = counts.total()
+        self.progress.configure(value=done)
+
+        if not self.total:
+            text = "No NIF files found in this folder."
+        else:
+            changed = "changed" if self.backup_folder else "would change"
+            text = (
+                f"{counts[batch.CHANGED]} {changed}, "
+                f"{counts[batch.UNCHANGED]} already fine, "
+                f"{counts[batch.SKIPPED]} skipped, {counts[batch.FAILED]} failed."
+            )
+            if done < self.total:
+                text = f"Stopped after {done} of {self.total} files. {text}"
+            elif self.backup_folder:
+                text = f"Done. {text}"
+            else:
+                text = f"Preview only, nothing was changed. {text}"
+        if self.backup_folder and counts[batch.CHANGED]:
+            text += f"\nOriginals saved in {self.backup_folder}"
+        self.status.set(text)
+        if error:
+            messagebox.showerror(TITLE, f"Something went wrong: {error}", parent=self.root)
+
+    def _set_running(self, running):
+        self.running = running
+        state = "disabled" if running else "normal"
+        for widget in (
+            self.folder_entry,
+            self.choose_button,
+            self.preview_button,
+            self.run_button,
+            *self.option_entries,
+        ):
+            widget.configure(state=state)
+        self.tool_picker.configure(state="disabled" if running else "readonly")
+        self.stop_button.configure(state="normal" if running else "disabled")
+
+    def close(self):
+        """Close the window, after the current file if a run is going on."""
+        if self.running:
+            self.closing = True
+            self.stopping.set()
+        else:
+            self.root.destroy()
+
+
+def main():
+    if sys.platform == "win32":
+        import ctypes
+
+        try:  # without this, Windows blurs the window on sharp screens
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except (AttributeError, OSError):
+            pass
+    root = tk.Tk()
+    App(root)
+    root.mainloop()

@@ -1,0 +1,82 @@
+"""Run a tool on every NIF in a folder, with backups. Knows nothing of the window."""
+
+import os
+import re
+import shutil
+from datetime import datetime
+from pathlib import Path
+from typing import NamedTuple
+
+from nif_utilities.nif import NotSkyrimLE
+
+
+CHANGED = "changed"
+UNCHANGED = "unchanged"
+SKIPPED = "skipped"
+FAILED = "failed"
+
+BACKUP_NAME = re.compile(r"_backup_\d{8}_\d{6}$")
+
+
+class FileResult(NamedTuple):
+    path: Path  # relative to the folder
+    status: str
+    details: list[str]
+
+
+def find_nifs(folder):
+    """Return all NIFs under the folder, except those in our own backups."""
+    paths = []
+    for parent, folders, files in os.walk(folder):
+        folders[:] = [name for name in folders if not BACKUP_NAME.search(name)]
+        paths += [Path(parent, name) for name in files if name.lower().endswith(".nif")]
+    return sorted(paths)
+
+
+def new_backup_folder(folder):
+    """Return the path for a backup next to the folder. Does not create it."""
+    folder = Path(folder)
+    if not folder.name:
+        raise ValueError("Please choose a folder, not a whole drive.")
+    return folder.with_name(f"{folder.name}_backup_{datetime.now():%Y%m%d_%H%M%S}")
+
+
+def _write(path, content):
+    """Replace a file in one step, so a crash cannot leave half a NIF."""
+    temporary = path.with_name(path.name + ".tmp")
+    try:
+        temporary.write_bytes(content)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _explain(error):
+    if isinstance(error, PermissionError):
+        return "Windows did not allow access. The file may be read-only or in use."
+    return str(error) or type(error).__name__
+
+
+def process_files(folder, paths, tool, options, backup_folder=None):
+    """Run the tool on each path and yield a FileResult for it.
+
+    Without a backup folder this is a preview: nothing is written. So no file
+    can be changed without a backup.
+    """
+    for path in paths:
+        relative = path.relative_to(folder)
+        try:
+            original = path.read_bytes()
+            content, changes, notes = tool.process(original, **options)
+            if changes and backup_folder is not None:
+                copy = backup_folder / relative
+                copy.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(path, copy)
+                _write(path, content)
+        except NotSkyrimLE as exc:
+            yield FileResult(relative, SKIPPED, [f"Not a Skyrim LE file ({exc})"])
+        except Exception as exc:  # one bad file must not stop the others
+            yield FileResult(relative, FAILED, [f"{_explain(exc)} (file not changed)"])
+        else:
+            details = changes + [f"Note: {note}" for note in notes]
+            yield FileResult(relative, CHANGED if changes else UNCHANGED, details)
