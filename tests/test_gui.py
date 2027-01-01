@@ -62,6 +62,30 @@ class GuiTest(unittest.TestCase):
         self.assertEqual(self.nif.read_bytes(), FIXED)
         self.assertIn("[CHANGED] hair.nif", self.log.read_text(encoding="utf-8"))
 
+    def test_custom_backup_folder(self):
+        app = App(self.root)
+        app.folder.set(str(self.folder))
+        self.assertEqual(str(app.backup_entry["state"]), "disabled")
+        app.backup_box.invoke()
+        self.assertEqual(str(app.backup_entry["state"]), "normal")
+        with mock.patch("nif_utilities.gui.messagebox.showwarning") as warning:
+            app.run_button.invoke()
+            app.backup_parent.set(str(self.nif))  # a file, not a folder
+            app.run_button.invoke()
+            self.assertEqual(warning.call_count, 2)
+        self.assertEqual(self.nif.read_bytes(), BROKEN)
+
+        backups = self.folder.with_name("my") / "backups"
+        app.backup_parent.set(str(backups))
+        app.run_button.invoke()
+        self.assertEqual(str(app.backup_entry["state"]), "disabled")
+        self.finish(app)
+        self.assertEqual(str(app.backup_entry["state"]), "normal")
+        self.assertEqual(self.nif.read_bytes(), FIXED)
+        (saved,) = backups.glob("meshes_backup_*/hair.nif")
+        self.assertEqual(saved.read_bytes(), BROKEN)
+        self.assertEqual(list(self.folder.parent.glob("meshes_backup_*")), [])
+
     def test_nothing_is_changed_without_a_log(self):
         self.log.mkdir()  # makes it impossible to write the log
         app = App(self.root)

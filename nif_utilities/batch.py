@@ -3,7 +3,7 @@
 import os
 import re
 import shutil
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple
 
@@ -40,12 +40,22 @@ def find_nifs(folder):
     return sorted(paths)
 
 
-def new_backup_folder(folder):
-    """Return the path for a backup next to the folder. Does not create it."""
+def new_backup_folder(folder, parent=None):
+    """Return an unused path for a backup, next to the folder or in the parent.
+
+    Does not create it. find_nifs recognizes the name, so backups are safe from
+    later runs, even inside a folder that is processed.
+    """
     folder = Path(folder)
     if not folder.name:
         raise ValueError("Please choose a folder, not a whole drive.")
-    return folder.with_name(f"{folder.name}_backup_{datetime.now():%Y%m%d_%H%M%S}")
+    parent = folder.parent if parent is None else Path(parent)
+    time = datetime.now()
+    while True:
+        path = parent / f"{folder.name}_backup_{time:%Y%m%d_%H%M%S}"
+        if not path.exists():
+            return path
+        time += timedelta(seconds=1)
 
 
 def _write(path, content):

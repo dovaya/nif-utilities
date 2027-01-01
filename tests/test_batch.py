@@ -62,6 +62,14 @@ class BatchTest(unittest.TestCase):
         # A later run on the parent folder must not "fix" the backups.
         self.assertNotIn(batch.CHANGED, self.run_tool(self.folder.parent).values())
 
+    def test_backups_inside_the_folder_are_left_alone(self):
+        backup = batch.new_backup_folder(self.folder, self.folder / "backups")
+        self.assertEqual(backup.parent, self.folder / "backups")
+        self.run_tool(self.folder, backup)
+        self.assertNotEqual(batch.new_backup_folder(self.folder, backup.parent), backup)
+        self.assertNotIn(batch.CHANGED, self.run_tool(self.folder).values())
+        self.assertEqual(self.read(backup), {"a.nif": BROKEN, "sub/B.NIF": BROKEN})
+
     def test_no_backup_means_no_change(self):
         backup = batch.new_backup_folder(self.folder)
         backup.write_text("a file is in the way")

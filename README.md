@@ -25,7 +25,8 @@ keeps it, unless you tick **Force this alpha threshold on all hair**.
 
 **To undo it:** the originals of all changed files are saved next to your folder,
 in a folder named like `meshes_backup_20270101_120000`. Copy its contents back
-over your folder.
+over your folder. To keep these backups somewhere else, tick **Custom backup folder**
+and choose where.
 
 **Log:** each time you change files (not with Preview), the app adds the details to
 `NifUtilities_log.txt`, next to `NifUtilities.exe`. The newest run is at the end.

@@ -49,7 +49,7 @@ class App:
         frame = ttk.Frame(self.root, padding=12)
         frame.pack(fill="both", expand=True)
         frame.columnconfigure(0, weight=1)
-        frame.rowconfigure(6, weight=1)
+        frame.rowconfigure(7, weight=1)
 
         self.tool_picker = ttk.Combobox(
             frame, state="readonly", values=[tool.name for tool in self.tools]
@@ -73,16 +73,44 @@ class App:
         self.folder_entry = ttk.Entry(folder_row, textvariable=self.folder, width=60)
         self.folder_entry.grid(row=0, column=0, sticky="ew", padx=(0, 6))
         self.choose_button = ttk.Button(
-            folder_row, text="Choose folder...", command=self.choose_folder
+            folder_row,
+            text="Choose folder...",
+            command=lambda: self.choose_folder(
+                self.folder, "Choose the folder with your NIF files"
+            ),
         )
         self.choose_button.grid(row=0, column=1)
 
+        backup_row = ttk.Frame(frame)
+        backup_row.grid(row=4, sticky="ew", pady=(8, 0))
+        backup_row.columnconfigure(1, weight=1)
+        self.custom_backup = tk.BooleanVar()
+        self.backup_box = ttk.Checkbutton(
+            backup_row,
+            text="Custom backup folder",
+            variable=self.custom_backup,
+            command=self._update_backup_state,
+        )
+        self.backup_box.grid(row=0, column=0)
+        self.backup_parent = tk.StringVar()
+        self.backup_entry = ttk.Entry(backup_row, textvariable=self.backup_parent)
+        self.backup_entry.grid(row=0, column=1, sticky="ew", padx=6)
+        self.backup_button = ttk.Button(
+            backup_row,
+            text="Choose folder...",
+            command=lambda: self.choose_folder(
+                self.backup_parent, "Choose the folder for the backups"
+            ),
+        )
+        self.backup_button.grid(row=0, column=2)
+        self._update_backup_state()
+
         self.options_frame = ttk.Frame(frame)
-        self.options_frame.grid(row=4, sticky="ew")
+        self.options_frame.grid(row=5, sticky="ew")
         self.option_widgets = []
 
         buttons = ttk.Frame(frame)
-        buttons.grid(row=5, sticky="ew", pady=10)
+        buttons.grid(row=6, sticky="ew", pady=10)
         self.preview_button = ttk.Button(
             buttons, text="Preview", command=lambda: self.start(preview=True)
         )
@@ -95,7 +123,7 @@ class App:
         ttk.Label(buttons, text="Originals are always backed up first.").pack(side="left")
 
         results = ttk.Frame(frame)
-        results.grid(row=6, sticky="nsew")
+        results.grid(row=7, sticky="nsew")
         results.columnconfigure(0, weight=1)
         results.rowconfigure(0, weight=1)
         self.results = ttk.Treeview(results, columns=("result",), height=12)
@@ -111,11 +139,11 @@ class App:
         self.results.configure(yscrollcommand=scrollbar.set)
 
         self.progress = ttk.Progressbar(frame)
-        self.progress.grid(row=7, sticky="ew", pady=(10, 4))
+        self.progress.grid(row=8, sticky="ew", pady=(10, 4))
         self.status = tk.StringVar()
         ttk.Label(
             frame, textvariable=self.status, wraplength=line * 38, justify="left"
-        ).grid(row=8, sticky="w")
+        ).grid(row=9, sticky="w")
 
     def select_tool(self, tool):
         self.tool = tool
@@ -152,18 +180,36 @@ class App:
         self.progress.configure(value=0)
         self.status.set("Choose the folder with your NIF files. Subfolders are included.")
 
-    def choose_folder(self):
+    def choose_folder(self, variable, title):
         folder = filedialog.askdirectory(
-            title="Choose the folder with your NIF files",
-            initialdir=self.folder.get() or None,
-            mustexist=True,
+            title=title, initialdir=variable.get() or None, mustexist=True
         )
         if folder:
-            self.folder.set(str(Path(folder)))
+            variable.set(str(Path(folder)))
+
+    @staticmethod
+    def _read_path(variable):
+        # Windows puts quotes around a path copied with "Copy as path".
+        return variable.get().strip().strip('"')
+
+    def _new_backup_folder(self, folder):
+        if not self.custom_backup.get():
+            return batch.new_backup_folder(folder)
+        text = self._read_path(self.backup_parent)
+        if not text or not Path(text).is_absolute():
+            raise ValueError(
+                "Please choose the custom backup folder, or untick the box to keep "
+                "the backup next to your folder."
+            )
+        parent = Path(text).resolve()
+        try:
+            parent.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            raise ValueError(f"Could not use the custom backup folder ({exc.strerror}).")
+        return batch.new_backup_folder(folder, parent)
 
     def start(self, preview):
-        # Windows puts quotes around a path copied with "Copy as path".
-        text = self.folder.get().strip().strip('"')
+        text = self._read_path(self.folder)
         try:
             if not text or not Path(text).is_dir():
                 raise ValueError("Please choose the folder with your NIF files first.")
@@ -171,7 +217,7 @@ class App:
             options = {
                 option.key: self._read_option(option) for option in self.tool.options
             }
-            backup_folder = None if preview else batch.new_backup_folder(folder)
+            backup_folder = None if preview else self._new_backup_folder(folder)
         except (OSError, ValueError) as exc:
             messagebox.showwarning(TITLE, str(exc), parent=self.root)
             return
@@ -281,6 +327,7 @@ class App:
         for widget in (
             self.folder_entry,
             self.choose_button,
+            self.backup_box,
             self.preview_button,
             self.run_button,
             *self.option_widgets,
@@ -288,6 +335,12 @@ class App:
             widget.configure(state=state)
         self.tool_picker.configure(state="disabled" if running else "readonly")
         self.stop_button.configure(state="normal" if running else "disabled")
+        self._update_backup_state()
+
+    def _update_backup_state(self):
+        enabled = self.custom_backup.get() and not self.running
+        for widget in (self.backup_entry, self.backup_button):
+            widget.configure(state="normal" if enabled else "disabled")
 
     def close(self):
         """Close the window, after the current file if a run is going on."""
