@@ -28,10 +28,10 @@ default) is applied to hair without one. Existing thresholds are kept, unless
 like `meshes_backup_20270101_120000`. To restore them, copy its contents back over
 the NIF folder. To store backups elsewhere, select **Use custom backup location**.
 
-**Log:** each time files are modified (not with Preview), the details are added to
-`NifUtilities_log.txt`, next to `NifUtilities.exe`. The newest run is at the end.
-The log contains full folder paths, so check it before sharing it. It can be deleted
-at any time.
+**Logs:** each time files are modified (not with Preview), the details are saved in
+the `Logs` folder next to `NifUtilities.exe`, in a new file named like
+`NifUtilities_20270101_120000.txt`. Logs contain full folder paths, so check them
+before sharing them. They can be deleted at any time.
 
 **Why does Windows warn me?** Windows shows this for apps without a paid signing
 certificate. Some antivirus programs also flag apps made this way by mistake. All

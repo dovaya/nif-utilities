@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest import mock
 
 from nif_utilities import batch
-from nif_utilities.log import LOG_NAME, RunLog, log_path
+from nif_utilities.log import RunLog, new_log_path
 from nif_utilities.tools.hair_transparency import TOOL
 
 
@@ -12,7 +12,7 @@ class RunLogTest(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.path = Path(temporary.name) / LOG_NAME
+        self.path = Path(temporary.name) / "Logs" / "run.txt"
         self.folder = Path(temporary.name) / "meshes"
         self.backup = Path(temporary.name) / "meshes_backup"
 
@@ -23,7 +23,7 @@ class RunLogTest(unittest.TestCase):
                 log.add(result)
         return self.path.read_text(encoding="utf-8")
 
-    def test_runs_are_added_to_one_log(self):
+    def test_completed_run(self):
         text = self.write(
             [
                 batch.FileResult(Path("ä.nif"), batch.CHANGED, ["Hair: flags 1 -> 2"]),
@@ -43,14 +43,20 @@ class RunLogTest(unittest.TestCase):
             self.assertIn(part, text)
         self.assertNotIn("Not processed", text)
 
-        later = self.write([], total=3)
-        self.assertTrue(later.startswith(text))
-        self.assertRegex(later[len(text):], r"Not processed: +3 \(canceled\)")
+    def test_canceled_run(self):
+        self.assertRegex(self.write([], total=3), r"Not processed: +3 \(canceled\)")
 
-    def test_log_is_next_to_the_exe(self):
-        exe = self.path.with_name("NifUtilities.exe")
+    def test_each_run_has_its_own_log_next_to_the_exe(self):
+        exe = self.folder.with_name("NifUtilities.exe")
         with mock.patch("sys.frozen", True, create=True), mock.patch("sys.executable", str(exe)):
-            self.assertEqual(log_path(), self.path)
+            first = new_log_path()
+            first.parent.mkdir()
+            first.touch()
+            second = new_log_path()
+        for path in (first, second):
+            self.assertEqual(path.parent, exe.with_name("Logs"))
+            self.assertRegex(path.name, r"^NifUtilities_\d{8}_\d{6}\.txt$")
+        self.assertNotEqual(first, second)
 
 
 if __name__ == "__main__":

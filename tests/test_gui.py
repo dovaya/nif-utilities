@@ -30,7 +30,7 @@ class GuiTest(unittest.TestCase):
         self.nif = self.folder / "hair.nif"
         self.nif.write_bytes(BROKEN)
         self.log = self.folder.with_name("log.txt")
-        patch = mock.patch("nif_utilities.gui.log_path", return_value=self.log)
+        patch = mock.patch("nif_utilities.gui.new_log_path", return_value=self.log)
         patch.start()
         self.addCleanup(patch.stop)
 

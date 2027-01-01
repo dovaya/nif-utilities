@@ -1,26 +1,34 @@
-"""Write what each run did to a text file next to the app."""
+"""Write what each run did to its own text file, in a folder next to the app."""
 
 import sys
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from nif_utilities import batch
 
 
-LOG_NAME = "NifUtilities_log.txt"
+LOG_FOLDER = "Logs"
 HEADER = "Nif Utilities by dovaya"
 WIDTH = 70
 
 
-def log_path():
+def new_log_path():
+    """Return an unused path for the log of a run. Does not create it."""
     if getattr(sys, "frozen", False):  # running as NifUtilities.exe
-        return Path(sys.executable).with_name(LOG_NAME)
-    return Path(__file__).parents[1] / LOG_NAME
+        app_folder = Path(sys.executable).parent
+    else:
+        app_folder = Path(__file__).parents[1]
+    time = datetime.now()
+    while True:
+        path = app_folder / LOG_FOLDER / f"NifUtilities_{time:%Y%m%d_%H%M%S}.txt"
+        if not path.exists():
+            return path
+        time += timedelta(seconds=1)
 
 
 class RunLog:
-    """The log of one run, added to the end of the log of earlier runs.
+    """The log of one run.
 
     Every line is written at once, so the log is right even if the app is closed
     halfway.
@@ -31,7 +39,8 @@ class RunLog:
         self.backup_folder = backup_folder
         self.counts = Counter()
         try:
-            self.file = path.open("a", 1, encoding="utf-8", errors="backslashreplace")
+            path.parent.mkdir(exist_ok=True)
+            self.file = path.open("x", 1, encoding="utf-8", errors="backslashreplace")
         except OSError as exc:
             raise OSError(
                 f"The log file cannot be written to the application folder ({exc.strerror}). "
@@ -39,8 +48,6 @@ class RunLog:
                 "as Documents."
             ) from exc
 
-        if self.file.tell():
-            self._lines("", "")  # space after the previous run
         self._lines("=" * WIDTH, HEADER, tool.name, "=" * WIDTH, "")
         self._fields({
             "Started": self._now(),

@@ -10,7 +10,7 @@ from pathlib import Path
 from tkinter import filedialog, font, messagebox, ttk
 
 from nif_utilities import batch
-from nif_utilities.log import RunLog, log_path
+from nif_utilities.log import RunLog, new_log_path
 from nif_utilities.tools import TOOLS
 from nif_utilities.tools.base import CheckOption
 
@@ -239,6 +239,7 @@ class App:
         self.results.delete(*self.results.get_children())
         self.counts = Counter()
         self.total = 0
+        self.log = None
         self.backup_folder = backup_folder
         self.stopping.clear()
         self._set_running(True)
@@ -262,9 +263,9 @@ class App:
             if backup_folder is None or not paths:
                 log = nullcontext()  # nothing will be changed
             else:
-                log = RunLog(
-                    log_path(), folder, tool, options, backup_folder, len(paths)
-                )
+                path = new_log_path()
+                log = RunLog(path, folder, tool, options, backup_folder, len(paths))
+                self.messages.put(("log", path))
             results = batch.process_files(folder, paths, tool, options, backup_folder)
             with log:
                 while not self.stopping.is_set() and (result := next(results, None)):
@@ -284,6 +285,8 @@ class App:
             if kind == "total":
                 self.total = value
                 self.progress.configure(maximum=max(value, 1))
+            elif kind == "log":
+                self.log = value
             elif kind == "file":
                 self._show(value)
             else:
@@ -329,8 +332,8 @@ class App:
                 text = f"Preview completed. No files were modified. {text}"
         if self.backup_folder and counts[batch.CHANGED]:
             text += f"\nBackup: {self.backup_folder}"
-        if self.backup_folder and done:
-            text += f"\nLog: {log_path()}"
+        if self.log:
+            text += f"\nLog: {self.log}"
         self.status.set(text)
         if error:
             messagebox.showerror(TITLE, f"An error occurred: {error}", parent=self.root)
