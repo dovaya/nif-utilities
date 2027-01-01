@@ -2,21 +2,23 @@
 
 This guide shows how to use the [Hair Transparency Fix](../README.md#hair-transparency-fix)
 on a real mod, from the download to the test in the game. It uses
-[KS Hairdos SSE](https://www.nexusmods.com/skyrimspecialedition/mods/6817), a popular
-hair mod for Skyrim Special Edition.
+[KS Hairdos SSE](https://www.nexusmods.com/skyrimspecialedition/mods/6817) for Skyrim Special Edition, but it is equivalent for Skyrim LE, Enderal and Enderal SE together with any compatible hair mod.
 
 ## TL;DR
 
 For experienced mod users:
 
-1. Install the hair mod.
-2. Run NIF Utilities on its `meshes` folder (with Vortex: `Data\meshes\KS Hairdo's`).
-   Keep the backup in a sensible place, outside the mod and game folders.
-3. For NPCs, run it on `meshes\actors\character\facegendata\facegeom` as well. With
-   MO2, this folder is inside each mod that changes NPCs.
-4. Vortex only: deploy, and save the external changes. Otherwise, the fix may be lost.
+1. Install _KS Hairdos SSE_ with Vortex or MO2 (or manually).
+2. Run **_NIFUtilities_** on its `meshes` folder (adjust the paths according to your setup).
+   - **Vortex**: `YOUR_SSE_INSTALLATION\Data\meshes\KS Hairdo's`
+   - **MO2**: `YOUR_MO2_SSE_INSTANCE\mods\KS Hairdos SSE\meshes`
+   - (Keep the backup in a sensible place, outside the mod and game folders.)
+4. To fix your NPCs, run **_NIFUtilities_** on your FaceGenData folder(s) (`meshes\actors\character\facegendata\facegeom`).
+   - **Vortex**: `YOUR_SSE_INSTALLATION\Data\meshes\actors\character\facegendata\facegeom`
+   - **MO2**: `YOUR_MO2_SSE_INSTANCE\mods\MOD_FOLDER\meshes\actors\character\facegendata\facegeom` (Repeat this for every one of your mods that changes NPC FaceGenData.)
+6. Vortex only: deploy, and save the external changes. Otherwise, the fix may be lost.
 
-## Contents
+## Detailed Guide
 
 1. [Download and install KS Hairdos SSE](#1-download-and-install-ks-hairdos-sse)
 2. [Find the folder with the meshes](#2-find-the-folder-with-the-meshes)
