@@ -1,4 +1,4 @@
-"""Stop hair in Skyrim LE NIFs from turning see-through.
+"""Stop hair in Skyrim LE and SE NIFs from turning see-through.
 
 Hair that uses alpha BLENDING is drawn as a translucent surface, which ambient
 occlusion and other screen effects (ENB, for example) can draw through. This
@@ -103,7 +103,7 @@ TOOL = Tool(
         "Prevents hair from appearing partly transparent in the game, by replacing "
         "alpha blending with alpha testing. Hair edges may appear slightly harder. "
         "Other parts of the mesh are not modified.\n\n"
-        "Supported files: Skyrim LE (2011). Skyrim SE files are skipped."
+        "Supported files: Skyrim LE (2011), Skyrim SE and AE."
     ),
     process=fix_hair,
     options=(

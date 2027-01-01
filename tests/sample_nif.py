@@ -1,4 +1,4 @@
-"""Build tiny Skyrim LE NIFs, so that no game files are needed in the repository."""
+"""Build tiny Skyrim NIFs, so that no game files are needed in the repository."""
 
 import struct
 
@@ -13,7 +13,8 @@ def make_nif(parts, stream=83):
     A part is (name, shader type, shader flags 1, alpha), where alpha is
     (flags, threshold), the name of an earlier part to share its alpha, or None.
     """
-    types = ["NiTriShape", "BSLightingShaderProperty", "NiAlphaProperty"]
+    shape_type = "BSDynamicTriShape" if stream == 100 else "NiTriShape"
+    types = [shape_type, "BSLightingShaderProperty", "NiAlphaProperty"]
     blocks = []
     alpha_ids = {}
     for index, (name, shader_type, flags_1, alpha) in enumerate(parts):
@@ -22,9 +23,12 @@ def make_nif(parts, stream=83):
             alpha_ids[name] = shape_id + 2
         elif alpha is not None:
             alpha_ids[name] = alpha_ids[alpha]
-        shape = struct.pack("<II", index, 0) + bytes(60) + struct.pack(
-            "<IIIIIBII", NONE, NONE, NONE, 0, 0, 0, shape_id + 1, alpha_ids.get(name, NONE)
-        )
+        refs = struct.pack("<II", shape_id + 1, alpha_ids.get(name, NONE))
+        shape = struct.pack("<II", index, 0) + bytes(60) + struct.pack("<I", NONE)
+        if stream == 100:  # bounding sphere, skin; then an empty geometry
+            shape += bytes(16) + struct.pack("<I", NONE) + refs + bytes(8 + 2 + 2 + 4 + 4 + 4)
+        else:
+            shape += struct.pack("<IIIIB", NONE, NONE, 0, 0, 0) + refs
         blocks.append((0, shape))
         blocks.append((1, struct.pack("<IIIIII", shader_type, NONE, 0, NONE, flags_1, 0)))
         if isinstance(alpha, tuple):
