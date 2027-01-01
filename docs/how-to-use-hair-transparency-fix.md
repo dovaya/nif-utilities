@@ -1,4 +1,4 @@
-# Guide: Fixing the hair of KS Hairdos SSE
+# Guide: Fixing the hair of KS Hairdos SSE and NPC FaceGenData
 
 This guide shows how to use the [Hair Transparency Fix](../README.md#hair-transparency-fix)
 on a real mod, from the download to the test in the game. It uses
