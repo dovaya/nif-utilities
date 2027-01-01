@@ -48,7 +48,8 @@ class App:
         self.row_height = line + 6
         ttk.Style(self.root).configure("Treeview", rowheight=self.row_height)
 
-        frame = ttk.Frame(self.root, padding=16)
+        # Spaces are in points ("p"), which grow with the text on sharp screens.
+        frame = ttk.Frame(self.root, padding="12p")
         frame.pack(fill="both", expand=True)
         frame.columnconfigure(0, weight=1)
         frame.rowconfigure(6, weight=1)
@@ -61,14 +62,14 @@ class App:
             lambda _: self.select_tool(self.tools[self.tool_picker.current()]),
         )
         if len(self.tools) > 1:
-            self.tool_picker.grid(row=0, sticky="ew", pady=(0, 16))
+            self.tool_picker.grid(row=0, sticky="ew", pady=(0, "12p"))
 
         self.heading = ttk.Label(frame, font=heading)
         self.heading.grid(row=1, sticky="w")
         self.description = self._text(frame)
-        self.description.grid(row=2, sticky="ew", pady=(12, 16))
+        self.description.grid(row=2, sticky="ew", pady=("9p", "12p"))
 
-        folders = ttk.LabelFrame(frame, text="Folders", padding=10)
+        folders = ttk.LabelFrame(frame, text="Folders", padding="8p")
         folders.grid(row=3, sticky="ew")
         folders.columnconfigure(1, weight=1)
         ttk.Label(folders, text="NIF folder:").grid(row=0, column=0, sticky="w")
@@ -90,13 +91,13 @@ class App:
         )
         self._update_backup_state()
 
-        self.options_frame = ttk.LabelFrame(frame, text="Options", padding=10)
+        self.options_frame = ttk.LabelFrame(frame, text="Options", padding="8p")
         self.options_frame.columnconfigure(1, weight=1)
-        self.options_frame.grid(row=4, sticky="ew", pady=(12, 0))
+        self.options_frame.grid(row=4, sticky="ew", pady=("9p", 0))
         self.option_widgets = []
 
         buttons = ttk.Frame(frame)
-        buttons.grid(row=5, sticky="ew", pady=12)
+        buttons.grid(row=5, sticky="ew", pady="9p")
         buttons.columnconfigure(0, weight=1)
         ttk.Label(buttons, text="Original files are backed up before they are modified.").grid(
             row=0, column=0, sticky="w"
@@ -113,7 +114,7 @@ class App:
         for column, button in enumerate(
             (self.preview_button, self.run_button, self.cancel_button), start=1
         ):
-            button.grid(row=0, column=column, padx=(8, 0))
+            button.grid(row=0, column=column, padx=("6p", 0))
 
         results = ttk.Frame(frame)
         results.grid(row=6, sticky="nsew")
@@ -132,7 +133,7 @@ class App:
         self.results.configure(yscrollcommand=scrollbar.set)
 
         self.progress = ttk.Progressbar(frame)
-        self.progress.grid(row=7, sticky="ew", pady=(12, 8))
+        self.progress.grid(row=7, sticky="ew", pady=("9p", "6p"))
         self.status = tk.StringVar()
         self._text(frame, textvariable=self.status).grid(row=8, sticky="ew")
 
@@ -146,11 +147,11 @@ class App:
 
     def _folder_field(self, parent, row, variable, title):
         entry = ttk.Entry(parent, textvariable=variable, width=50)
-        entry.grid(row=row, column=1, sticky="ew", padx=8, pady=3)
+        entry.grid(row=row, column=1, sticky="ew", padx="6p", pady="2p")
         button = ttk.Button(
             parent, text="Browse...", command=lambda: self.browse(variable, title)
         )
-        button.grid(row=row, column=2, pady=3)
+        button.grid(row=row, column=2, pady="2p")
         return entry, button
 
     def select_tool(self, tool):
@@ -168,7 +169,7 @@ class App:
             if isinstance(option, CheckOption):
                 value = self.option_values[option.key] = tk.BooleanVar()
                 box = ttk.Checkbutton(self.options_frame, text=option.label, variable=value)
-                box.grid(row=row, column=0, columnspan=2, sticky="w", pady=3)
+                box.grid(row=row, column=0, columnspan=2, sticky="w", pady="2p")
                 self.option_widgets.append(box)
                 continue
             value = self.option_values[option.key] = tk.StringVar(value=option.default)
@@ -177,10 +178,10 @@ class App:
                 text=f"{option.label} ({option.minimum}\u2013{option.maximum}):",
             ).grid(row=row, column=0, sticky="w")
             entry = ttk.Entry(self.options_frame, textvariable=value, width=6)
-            entry.grid(row=row, column=1, sticky="w", padx=8, pady=3)
+            entry.grid(row=row, column=1, sticky="w", padx="6p", pady="2p")
             self.option_widgets.append(entry)
             self._text(self.options_frame, text=option.help).grid(
-                row=row + 1, column=0, columnspan=2, sticky="ew", pady=(0, 6)
+                row=row + 1, column=0, columnspan=2, sticky="ew", pady=(0, "4p")
             )
         if tool.options:
             self.options_frame.grid()
