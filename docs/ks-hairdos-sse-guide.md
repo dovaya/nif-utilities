@@ -5,6 +5,19 @@ on a real mod, from the download to the test in the game. It uses
 [KS Hairdos SSE](https://www.nexusmods.com/skyrimspecialedition/mods/6817), a popular
 hair mod for Skyrim Special Edition.
 
+## TL;DR
+
+For experienced mod users:
+
+1. Install the hair mod.
+2. Run NIF Utilities on its `meshes` folder (with Vortex: `Data\meshes\KS Hairdo's`).
+   Keep the backup in a sensible place, outside the mod and game folders.
+3. For NPCs, run it on `meshes\actors\character\facegendata\facegeom` as well. With
+   MO2, this folder is inside each mod that changes NPCs.
+4. Vortex only: deploy, and save the external changes. Otherwise, the fix is lost.
+
+## Contents
+
 1. [Download and install KS Hairdos SSE](#1-download-and-install-ks-hairdos-sse)
 2. [Find the folder with the meshes](#2-find-the-folder-with-the-meshes)
 3. [Run the tool](#3-run-the-tool)
