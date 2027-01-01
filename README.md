@@ -27,6 +27,9 @@ keeps it, unless you tick **Force this alpha threshold on all hair**.
 in a folder named like `meshes_backup_20270101_120000`. Copy its contents back
 over your folder.
 
+**Log:** each time you change files (not with Preview), the app adds the details to
+`NifUtilities_log.txt` in the folder you chose. You can delete it at any time.
+
 **Why does Windows warn me?** Windows shows this for apps without a paid signing
 certificate. Some antivirus programs also flag apps made this way by mistake. All
 of the code is in this repository, and GitHub builds the app from it.
@@ -47,7 +50,7 @@ You need Python 3.10 or newer, and nothing else:
    `hair_transparency.py` is an example.
 3. Add it to the list in `nif_utilities/tools/__init__.py`.
 
-The window, folder search, preview, backups and error handling then work for it
+The window, folder search, preview, backups, log and error handling then work for it
 without changes. With more than one tool, a list to choose from appears at the
 top of the window.
 

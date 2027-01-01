@@ -5,10 +5,12 @@ import sys
 import threading
 import tkinter as tk
 from collections import Counter
+from contextlib import nullcontext
 from pathlib import Path
 from tkinter import filedialog, font, messagebox, ttk
 
 from nif_utilities import batch
+from nif_utilities.log import LOG_NAME, RunLog
 from nif_utilities.tools import TOOLS
 from nif_utilities.tools.base import CheckOption
 
@@ -197,9 +199,16 @@ class App:
         try:
             paths = batch.find_nifs(folder)
             self.messages.put(("total", len(paths)))
+            if backup_folder is None or not paths:
+                log = nullcontext()  # nothing will be changed
+            else:
+                log = RunLog(folder, tool, options, backup_folder, len(paths))
             results = batch.process_files(folder, paths, tool, options, backup_folder)
-            while not self.stopping.is_set() and (result := next(results, None)):
-                self.messages.put(("file", result))
+            with log:
+                while not self.stopping.is_set() and (result := next(results, None)):
+                    self.messages.put(("file", result))
+                    if backup_folder is not None:
+                        log.add(result)
         except Exception as exc:
             error = exc
         self.messages.put(("done", error))
@@ -228,12 +237,9 @@ class App:
         self.counts[result.status] += 1
         if not result.details:
             return  # already fine: only counted, so that the rest stands out
-        label = {
-            batch.CHANGED: "Changed" if self.backup_folder else "Will change",
-            batch.UNCHANGED: "Already fine",
-            batch.SKIPPED: "Skipped",
-            batch.FAILED: "Failed",
-        }[result.status]
+        label = batch.LABELS[result.status]
+        if result.status == batch.CHANGED and not self.backup_folder:
+            label = "Will change"
         row = self.results.insert(
             "", "end", text=str(result.path), values=(label,), tags=(result.status,), open=True
         )
@@ -252,12 +258,7 @@ class App:
         if not self.total:
             text = "No NIF files found in this folder."
         else:
-            changed = "changed" if self.backup_folder else "would change"
-            text = (
-                f"{counts[batch.CHANGED]} {changed}, "
-                f"{counts[batch.UNCHANGED]} already fine, "
-                f"{counts[batch.SKIPPED]} skipped, {counts[batch.FAILED]} failed."
-            )
+            text = batch.summarize(counts, "changed" if self.backup_folder else "would change")
             if done < self.total:
                 text = f"Stopped after {done} of {self.total} files. {text}"
             elif self.backup_folder:
@@ -266,6 +267,8 @@ class App:
                 text = f"Preview only, nothing was changed. {text}"
         if self.backup_folder and counts[batch.CHANGED]:
             text += f"\nOriginals saved in {self.backup_folder}"
+        if self.backup_folder and done:
+            text += f"\nDetails are in {LOG_NAME} in the chosen folder."
         self.status.set(text)
         if error:
             messagebox.showerror(TITLE, f"Something went wrong: {error}", parent=self.root)

@@ -15,6 +15,13 @@ UNCHANGED = "unchanged"
 SKIPPED = "skipped"
 FAILED = "failed"
 
+LABELS = {
+    CHANGED: "Changed",
+    UNCHANGED: "Already fine",
+    SKIPPED: "Skipped",
+    FAILED: "Failed",
+}
+
 BACKUP_NAME = re.compile(r"_backup_\d{8}_\d{6}$")
 
 
@@ -51,9 +58,19 @@ def _write(path, content):
         temporary.unlink(missing_ok=True)
 
 
+def summarize(counts, changed="changed"):
+    """Describe a Counter of statuses."""
+    return (
+        f"{counts[CHANGED]} {changed}, {counts[UNCHANGED]} already fine, "
+        f"{counts[SKIPPED]} skipped, {counts[FAILED]} failed."
+    )
+
+
 def _explain(error):
     if isinstance(error, PermissionError):
         return "Windows did not allow access. The file may be read-only or in use."
+    if isinstance(error, OSError) and error.strerror:
+        return error.strerror  # without the full path, which str(error) has
     return str(error) or type(error).__name__
 
 

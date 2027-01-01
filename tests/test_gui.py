@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from nif_utilities.gui import App, remove_logo
+from nif_utilities.log import LOG_NAME
 from nif_utilities.tools import TOOLS
 from nif_utilities.tools.base import Result, Tool
 from tests.sample_nif import HAIR_TINT, make_nif
@@ -43,12 +44,25 @@ class GuiTest(unittest.TestCase):
         self.finish(app)
         self.assertIn("1 would change", app.status.get())
         self.assertEqual(self.nif.read_bytes(), BROKEN)
+        log = self.folder / LOG_NAME
+        self.assertFalse(log.exists())
 
         app.run_button.invoke()
         self.finish(app)
         self.assertIn("1 changed", app.status.get())
         self.assertIn("Originals saved in", app.status.get())
         self.assertEqual(self.nif.read_bytes(), FIXED)
+        self.assertIn("Changed: hair.nif", log.read_text(encoding="utf-8"))
+
+    def test_nothing_is_changed_without_a_log(self):
+        (self.folder / LOG_NAME).mkdir()  # makes it impossible to write the log
+        app = App(self.root)
+        app.folder.set(str(self.folder))
+        app.run_button.invoke()
+        with mock.patch("nif_utilities.gui.messagebox.showerror") as error:
+            self.finish(app)
+        self.assertIn("nothing was changed", error.call_args.args[1])
+        self.assertEqual(self.nif.read_bytes(), BROKEN)
 
     def test_force_threshold(self):
         app = App(self.root)
