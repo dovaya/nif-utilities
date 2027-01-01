@@ -14,7 +14,7 @@ For experienced mod users:
    Keep the backup in a sensible place, outside the mod and game folders.
 3. For NPCs, run it on `meshes\actors\character\facegendata\facegeom` as well. With
    MO2, this folder is inside each mod that changes NPCs.
-4. Vortex only: deploy, and save the external changes. Otherwise, the fix is lost.
+4. Vortex only: deploy, and save the external changes. Otherwise, the fix may be lost.
 
 ## Contents
 
