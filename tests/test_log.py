@@ -33,11 +33,11 @@ class RunLogTest(unittest.TestCase):
         )
         line = "=" * 70
         self.assertTrue(
-            text.startswith(f"{line}\nNif Utilities by dovaya\nFix see-through hair\n{line}\n")
+            text.startswith(f"{line}\nNif Utilities by dovaya\nHair Transparency Fix\n{line}\n")
         )
         for part in (
             str(self.folder),
-            "[CHANGED] ä.nif\n    Hair: flags 1 -> 2\n[FAILED] b.nif\n    broken\n",
+            "[MODIFIED] ä.nif\n    Hair: flags 1 -> 2\n[FAILED] b.nif\n    broken\n",
             str(self.backup),
         ):
             self.assertIn(part, text)
@@ -45,7 +45,7 @@ class RunLogTest(unittest.TestCase):
 
         later = self.write([], total=3)
         self.assertTrue(later.startswith(text))
-        self.assertRegex(later[len(text):], r"Not processed: +3 \(the run was stopped\)")
+        self.assertRegex(later[len(text):], r"Not processed: +3 \(canceled\)")
 
     def test_log_is_next_to_the_exe(self):
         exe = self.path.with_name("NifUtilities.exe")

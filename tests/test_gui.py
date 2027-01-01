@@ -13,7 +13,7 @@ from nif_utilities.tools.base import Result, Tool
 from tests.sample_nif import HAIR_TINT, make_nif
 from tests.test_batch import BROKEN, FIXED
 
-OTHER_TOOL = Tool("Other", "Does nothing.", "Do nothing", lambda data: Result(data, [], []))
+OTHER_TOOL = Tool("Other", "Does nothing.", lambda data: Result(data, [], []))
 
 
 class GuiTest(unittest.TestCase):
@@ -51,16 +51,16 @@ class GuiTest(unittest.TestCase):
         app.folder.set(f'"{self.folder}"')
         app.preview_button.invoke()
         self.finish(app)
-        self.assertIn("1 would change", app.status.get())
+        self.assertIn("1 to be modified", app.status.get())
         self.assertEqual(self.nif.read_bytes(), BROKEN)
         self.assertFalse(self.log.exists())
 
         app.run_button.invoke()
         self.finish(app)
-        self.assertIn("1 changed", app.status.get())
-        self.assertIn("Originals saved in", app.status.get())
+        self.assertIn("1 modified", app.status.get())
+        self.assertIn("Backup:", app.status.get())
         self.assertEqual(self.nif.read_bytes(), FIXED)
-        self.assertIn("[CHANGED] hair.nif", self.log.read_text(encoding="utf-8"))
+        self.assertIn("[MODIFIED] hair.nif", self.log.read_text(encoding="utf-8"))
 
     def test_custom_backup_folder(self):
         app = App(self.root)
@@ -93,7 +93,7 @@ class GuiTest(unittest.TestCase):
         app.run_button.invoke()
         with mock.patch("nif_utilities.gui.messagebox.showerror") as error:
             self.finish(app)
-        self.assertIn("nothing was changed", error.call_args.args[1])
+        self.assertIn("No files were modified", error.call_args.args[1])
         self.assertEqual(self.nif.read_bytes(), BROKEN)
 
     def test_force_threshold(self):
@@ -122,7 +122,7 @@ class GuiTest(unittest.TestCase):
         app = App(self.root)
         with mock.patch("nif_utilities.gui.messagebox.showwarning") as warning:
             app.run_button.invoke()
-            self.assertIn("choose the folder", warning.call_args.args[1])
+            self.assertIn("existing folder", warning.call_args.args[1])
             app.folder.set(str(self.folder))
             app.option_values["threshold"].set("300")
             app.run_button.invoke()
@@ -141,7 +141,7 @@ class GuiTest(unittest.TestCase):
         app.folder.set(str(self.folder))
         app.run_button.invoke()
         self.finish(app)
-        self.assertIn("1 already fine", app.status.get())
+        self.assertIn("1 unchanged", app.status.get())
 
 
 if __name__ == "__main__":

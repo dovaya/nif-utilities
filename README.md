@@ -7,7 +7,7 @@ The tools are for **Skyrim LE (2011)** files. Special Edition files are skipped.
 
 | Tool | What it does |
 | --- | --- |
-| Fix see-through hair | Stops hair from turning see-through with ENB and other screen effects, by switching it from alpha blending to alpha testing. Hair edges become a little harder. |
+| Hair Transparency Fix | Prevents hair from appearing transparent when ENB or other post-processing effects are used, by replacing alpha blending with alpha testing. Hair edges may appear slightly harder. |
 
 ## How to use it
 
@@ -15,23 +15,23 @@ The tools are for **Skyrim LE (2011)** files. Special Edition files are skipped.
    [latest release](https://github.com/dovaya/nif-utilities/releases/latest).
 2. Double-click it. If Windows shows "Windows protected your PC", click
    **More info**, then **Run anyway** (see below).
-3. Click **Choose folder...** and pick the folder with your NIF files.
-   Subfolders are included.
-4. Click **Preview** to see what would change, or **Fix hair** to do it.
+3. Next to **NIF folder**, click **Browse...** and select the folder that contains
+   the NIF files. Subfolders are included.
+4. Click **Preview** to see which files would be modified, or **Apply** to modify
+   them.
 
-**Alpha threshold:** hair needs a value above 0 here. The app gives hair that has
-none (0) the value in the box, which starts at 40. Hair that already has a value
-keeps it, unless you tick **Force this alpha threshold on all hair**.
+**Alpha threshold:** hair needs a threshold above 0. The value in the box (40 by
+default) is applied to hair without one. Existing thresholds are kept, unless
+**Overwrite existing alpha thresholds** is selected.
 
-**To undo it:** the originals of all changed files are saved next to your folder,
-in a folder named like `meshes_backup_20270101_120000`. Copy its contents back
-over your folder. To keep these backups somewhere else, tick **Custom backup folder**
-and choose where.
+**Backups:** the original files are saved next to the NIF folder, in a folder named
+like `meshes_backup_20270101_120000`. To restore them, copy its contents back over
+the NIF folder. To store backups elsewhere, select **Use custom backup location**.
 
-**Log:** each time you change files (not with Preview), the app adds the details to
+**Log:** each time files are modified (not with Preview), the details are added to
 `NifUtilities_log.txt`, next to `NifUtilities.exe`. The newest run is at the end.
-It contains the full paths of your folders, so check it before you share it. You can
-delete it at any time.
+The log contains full folder paths, so check it before sharing it. It can be deleted
+at any time.
 
 **Why does Windows warn me?** Windows shows this for apps without a paid signing
 certificate. Some antivirus programs also flag apps made this way by mistake. All

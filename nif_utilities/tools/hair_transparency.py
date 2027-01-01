@@ -98,28 +98,26 @@ def fix_hair(original, threshold=40, force=False):
 
 
 TOOL = Tool(
-    name="Fix see-through hair",
+    name="Hair Transparency Fix",
     description=(
-        "Stops hair from turning see-through with ENB and other screen effects. "
-        "Hair edges become a little harder. Everything else stays as it is."
+        "Prevents hair from appearing transparent when ENB or other post-processing "
+        "effects are used, by replacing alpha blending with alpha testing. Hair edges "
+        "may appear slightly harder. Other parts of the mesh are not modified.\n\n"
+        "Supported files: Skyrim LE (2011). Skyrim SE files are skipped."
     ),
-    action="Fix hair",
     process=fix_hair,
     options=(
         NumberOption(
             key="threshold",
             label="Alpha threshold",
             help=(
-                "1 to 255, higher makes hair thinner. Only used for hair that has no\n"
-                "value yet (0). Hair that already has a value keeps it."
+                "Applied only to hair without an existing threshold (0). Higher values "
+                "make hair appear thinner."
             ),
             minimum=1,
             maximum=255,
             default=40,
         ),
-        CheckOption(
-            key="force",
-            label="Force this alpha threshold on all hair, even if it already has a value",
-        ),
+        CheckOption(key="force", label="Overwrite existing alpha thresholds"),
     ),
 )

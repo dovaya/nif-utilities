@@ -34,8 +34,9 @@ class RunLog:
             self.file = path.open("a", 1, encoding="utf-8", errors="backslashreplace")
         except OSError as exc:
             raise OSError(
-                f"Could not write the log next to the app ({exc.strerror}), so nothing "
-                "was changed. Move the app to another folder, such as Documents."
+                f"The log file cannot be written to the application folder ({exc.strerror}). "
+                "No files were modified. Move the application to another folder, such "
+                "as Documents."
             ) from exc
 
         if self.file.tell():
@@ -89,8 +90,8 @@ class RunLog:
             fields = {label: self.counts[status] for status, label in batch.LABELS.items()}
             done = self.counts.total()
             if done < self.total:
-                fields["Not processed"] = f"{self.total - done} (the run was stopped)"
+                fields["Not processed"] = f"{self.total - done} (canceled)"
             fields["Finished"] = self._now()
             if self.counts[batch.CHANGED]:
-                fields["Originals"] = self.backup_folder
+                fields["Backup"] = self.backup_folder
             self._fields(fields)

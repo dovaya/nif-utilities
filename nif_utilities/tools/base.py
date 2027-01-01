@@ -55,6 +55,5 @@ class Tool:
 
     name: str
     description: str
-    action: str  # the text on the button
     process: Callable[..., Result]
     options: tuple[NumberOption | CheckOption, ...] = ()

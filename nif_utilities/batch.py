@@ -16,8 +16,8 @@ SKIPPED = "skipped"
 FAILED = "failed"
 
 LABELS = {
-    CHANGED: "Changed",
-    UNCHANGED: "Already fine",
+    CHANGED: "Modified",
+    UNCHANGED: "Unchanged",
     SKIPPED: "Skipped",
     FAILED: "Failed",
 }
@@ -48,7 +48,7 @@ def new_backup_folder(folder, parent=None):
     """
     folder = Path(folder)
     if not folder.name:
-        raise ValueError("Please choose a folder, not a whole drive.")
+        raise ValueError("An entire drive cannot be processed. Select a folder instead.")
     parent = folder.parent if parent is None else Path(parent)
     time = datetime.now()
     while True:
@@ -68,17 +68,17 @@ def _write(path, content):
         temporary.unlink(missing_ok=True)
 
 
-def summarize(counts, changed="changed"):
+def summarize(counts, changed="modified"):
     """Describe a Counter of statuses."""
     return (
-        f"{counts[CHANGED]} {changed}, {counts[UNCHANGED]} already fine, "
+        f"{counts[CHANGED]} {changed}, {counts[UNCHANGED]} unchanged, "
         f"{counts[SKIPPED]} skipped, {counts[FAILED]} failed."
     )
 
 
 def _explain(error):
     if isinstance(error, PermissionError):
-        return "Windows did not allow access. The file may be read-only or in use."
+        return "Access denied. The file may be read-only or in use"
     if isinstance(error, OSError) and error.strerror:
         return error.strerror  # without the full path, which str(error) has
     return str(error) or type(error).__name__
@@ -103,7 +103,7 @@ def process_files(folder, paths, tool, options, backup_folder=None):
         except NotSkyrimLE as exc:
             yield FileResult(relative, SKIPPED, [f"Not a Skyrim LE file ({exc})"])
         except Exception as exc:  # one bad file must not stop the others
-            yield FileResult(relative, FAILED, [f"{_explain(exc)} (file not changed)"])
+            yield FileResult(relative, FAILED, [f"{_explain(exc)} (file not modified)"])
         else:
             details = changes + [f"Note: {note}" for note in notes]
             yield FileResult(relative, CHANGED if changes else UNCHANGED, details)
