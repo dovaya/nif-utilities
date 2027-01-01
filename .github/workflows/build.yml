@@ -1,0 +1,63 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Test
+        run: python -m unittest -v
+
+      - name: Build
+        run: |
+          python -m pip install pyinstaller==6.22.3
+          python -m PyInstaller --onefile --windowed --icon NONE --name NifUtilities --paths . nif_utilities/__main__.py
+
+      - name: Check that the app opens
+        run: |
+          Start-Process dist/NifUtilities.exe
+          foreach ($i in 1..30) {
+            Start-Sleep 1
+            $titles = @(Get-Process NifUtilities -ErrorAction SilentlyContinue | ForEach-Object MainWindowTitle | Where-Object { $_ })
+            if ($titles) { break }
+          }
+          Stop-Process -Name NifUtilities -ErrorAction SilentlyContinue
+          Write-Host "Window title: $titles"
+          if ($titles -ne "NIF Utilities") { throw "The app did not open its window." }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: NifUtilities
+          path: dist/NifUtilities.exe
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: NifUtilities
+      - name: Attach the app to the release
+        run: gh release upload "$TAG" NifUtilities.exe --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
