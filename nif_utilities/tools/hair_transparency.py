@@ -100,9 +100,9 @@ def fix_hair(original, threshold=40, force=False):
 TOOL = Tool(
     name="Hair Transparency Fix",
     description=(
-        "Prevents hair from appearing transparent when ENB or other post-processing "
-        "effects are used, by replacing alpha blending with alpha testing. Hair edges "
-        "may appear slightly harder. Other parts of the mesh are not modified.\n\n"
+        "Prevents hair from appearing partly transparent in the game, by replacing "
+        "alpha blending with alpha testing. Hair edges may appear slightly harder. "
+        "Other parts of the mesh are not modified.\n\n"
         "Supported files: Skyrim LE (2011). Skyrim SE files are skipped."
     ),
     process=fix_hair,
