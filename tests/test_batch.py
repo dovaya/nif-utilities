@@ -19,7 +19,7 @@ class BatchTest(unittest.TestCase):
             "a.nif": BROKEN,
             "sub/B.NIF": BROKEN,
             "fixed.nif": FIXED,
-            "se.nif": make_nif([("Hair", HAIR_TINT, 0, (4845, 128))], stream=100),
+            "fallout.nif": make_nif([("Hair", HAIR_TINT, 0, (4845, 128))], stream=130),
             "cut.nif": BROKEN[:-4],
             "other.txt": b"text",
         }
@@ -45,7 +45,7 @@ class BatchTest(unittest.TestCase):
             "a.nif": batch.CHANGED,
             "sub/B.NIF": batch.CHANGED,
             "fixed.nif": batch.UNCHANGED,
-            "se.nif": batch.SKIPPED,
+            "fallout.nif": batch.SKIPPED,
             "cut.nif": batch.FAILED,
         })
         self.assertEqual(self.read(self.folder.parent / "meshes"), self.files)

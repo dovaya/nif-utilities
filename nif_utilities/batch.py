@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple
 
-from nif_utilities.nif import NotSkyrimLE
+from nif_utilities.nif import NotSkyrim
 
 
 CHANGED = "changed"
@@ -100,8 +100,8 @@ def process_files(folder, paths, tool, options, backup_folder=None):
                 copy.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(path, copy)
                 _write(path, content)
-        except NotSkyrimLE as exc:
-            yield FileResult(relative, SKIPPED, [f"Not a Skyrim LE file ({exc})"])
+        except NotSkyrim as exc:
+            yield FileResult(relative, SKIPPED, [f"Not a Skyrim file ({exc})"])
         except Exception as exc:  # one bad file must not stop the others
             yield FileResult(relative, FAILED, [f"{_explain(exc)} (file not modified)"])
         else:

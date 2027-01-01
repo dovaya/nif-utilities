@@ -49,7 +49,7 @@ class Tool:
 
     process is called for each NIF as process(original, **options), with the
     bytes of the file and one argument per option. It returns a Result, and
-    raises NotSkyrimLE (from Nif) for a file that should be skipped. It must not
+    raises NotSkyrim (from Nif) for a file that should be skipped. It must not
     touch the disk: batch.py does the reading, the backups and the writing.
     """
 

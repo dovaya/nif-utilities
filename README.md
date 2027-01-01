@@ -19,7 +19,7 @@ are likely to be added in the future.
 Fixes hair that appears partly transparent in the game, so that objects or effects
 behind the hair are visible through it.
 
-**Supported files:** Skyrim LE (2011). Skyrim SE files are skipped.
+**Supported files:** Skyrim LE (2011), Skyrim SE and AE.
 
 #### Background
 

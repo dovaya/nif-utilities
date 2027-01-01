@@ -1,15 +1,17 @@
 import unittest
 
-from nif_utilities.nif import NotSkyrimLE
+from nif_utilities.nif import NotSkyrim
 from nif_utilities.tools.hair_transparency import fix_hair
 from tests.sample_nif import DECAL, HAIR_TINT, make_nif
 
 
 class FixHairTest(unittest.TestCase):
     def check(self, before, after, **options):
-        content, changes, _ = fix_hair(make_nif(before), **options)
-        self.assertEqual(content, make_nif(after))
-        self.assertEqual(bool(changes), before != after)
+        for stream in (83, 100):  # Skyrim LE, Skyrim SE
+            with self.subTest(stream=stream):
+                content, changes, _ = fix_hair(make_nif(before, stream), **options)
+                self.assertEqual(content, make_nif(after, stream))
+                self.assertEqual(bool(changes), before != after)
 
     def test_blending_becomes_testing_and_only_hair_changes(self):
         self.check(
@@ -44,8 +46,8 @@ class FixHairTest(unittest.TestCase):
             self.assertEqual((content, changes, len(notes)), (make_nif(parts), [], 1))
 
     def test_other_games_are_refused(self):
-        nif = make_nif([("Hair", HAIR_TINT, 0, (4845, 128))], stream=100)
-        with self.assertRaisesRegex(NotSkyrimLE, "Skyrim SE"):
+        nif = make_nif([("Hair", HAIR_TINT, 0, (4845, 128))], stream=130)
+        with self.assertRaisesRegex(NotSkyrim, "stream 130"):
             fix_hair(nif)
 
 

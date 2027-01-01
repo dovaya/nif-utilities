@@ -1,4 +1,4 @@
-"""Read the structure of Skyrim LE NIFs. Shared by all tools."""
+"""Read the structure of Skyrim LE and SE NIFs. Shared by all tools."""
 
 import struct
 from typing import NamedTuple
@@ -9,9 +9,13 @@ SKYRIM_LE_STREAM = 83
 SKYRIM_SE_STREAM = 100
 
 SHAPE_TYPES = {"NiTriShape", "NiTriStrips", "BSLODTriShape", "BSSegmentedTriShape"}
+# Skyrim SE shapes, which hold their geometry themselves.
+SE_SHAPE_TYPES = {
+    "BSTriShape", "BSDynamicTriShape", "BSMeshLODTriShape", "BSSubIndexTriShape"
+}
 
 
-class NotSkyrimLE(Exception):
+class NotSkyrim(Exception):
     pass
 
 
@@ -19,7 +23,7 @@ class Shape(NamedTuple):
     """A shape and the ids of the blocks that it refers to."""
 
     name: str
-    data_id: int
+    data_id: int | None  # None if the shape holds its geometry itself
     shader_id: int
     alpha_id: int
 
@@ -63,17 +67,16 @@ class Nif:
         self.data = data
         newline = data.find(b"\n", 0, 128)
         if newline < 0 or not data.startswith(b"Gamebryo File Format"):
-            raise NotSkyrimLE("not a Gamebryo NIF")
+            raise NotSkyrim("not a Gamebryo NIF")
 
         reader = Reader(data, newline + 1)
         version = reader.u32()
         if version != NIF_VERSION:
-            raise NotSkyrimLE(f"NIF version 0x{version:08X}")
+            raise NotSkyrim(f"NIF version 0x{version:08X}")
         little_endian, _, block_count, stream = reader.read("BIII")
-        if stream == SKYRIM_SE_STREAM:
-            raise NotSkyrimLE("made for Skyrim SE")
-        if not little_endian or stream != SKYRIM_LE_STREAM:
-            raise NotSkyrimLE(f"stream {stream}")
+        if not little_endian or stream not in (SKYRIM_LE_STREAM, SKYRIM_SE_STREAM):
+            raise NotSkyrim(f"stream {stream}")
+        self.stream = stream
 
         for _ in range(3):  # author, process script, export script
             reader.skip(reader.u8())
@@ -103,17 +106,21 @@ class Nif:
         """Return a Shape for every shape block."""
         shapes = []
         for block_id, (block_type, _, _) in enumerate(self.blocks):
-            if block_type not in SHAPE_TYPES:
+            if block_type not in SHAPE_TYPES | SE_SHAPE_TYPES:
                 continue
             reader = self.reader(block_id)
             name_id = reader.u32()
             reader.skip(reader.u32() * 4)  # extra data
             # controller, flags, translation + rotation + scale, collision object
             reader.skip(4 + 4 + 52 + 4)
-            data_id = reader.u32()
-            reader.skip(4)  # skin instance
-            reader.skip(reader.u32() * 8)  # material names and extra data
-            reader.skip(4 + 1)  # active material, material needs update
+            if block_type in SE_SHAPE_TYPES:
+                data_id = None
+                reader.skip(16 + 4)  # bounding sphere, skin instance
+            else:
+                data_id = reader.u32()
+                reader.skip(4)  # skin instance
+                reader.skip(reader.u32() * 8)  # material names and extra data
+                reader.skip(4 + 1)  # active material, material needs update
             shader_id = reader.u32()
             alpha_id = reader.u32()
             name = self.strings[name_id] if name_id < len(self.strings) else "(unnamed)"
