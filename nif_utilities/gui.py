@@ -10,7 +10,7 @@ from pathlib import Path
 from tkinter import filedialog, font, messagebox, ttk
 
 from nif_utilities import batch
-from nif_utilities.log import LOG_NAME, RunLog
+from nif_utilities.log import RunLog, log_path
 from nif_utilities.tools import TOOLS
 from nif_utilities.tools.base import CheckOption
 
@@ -202,7 +202,9 @@ class App:
             if backup_folder is None or not paths:
                 log = nullcontext()  # nothing will be changed
             else:
-                log = RunLog(folder, tool, options, backup_folder, len(paths))
+                log = RunLog(
+                    log_path(), folder, tool, options, backup_folder, len(paths)
+                )
             results = batch.process_files(folder, paths, tool, options, backup_folder)
             with log:
                 while not self.stopping.is_set() and (result := next(results, None)):
@@ -268,7 +270,7 @@ class App:
         if self.backup_folder and counts[batch.CHANGED]:
             text += f"\nOriginals saved in {self.backup_folder}"
         if self.backup_folder and done:
-            text += f"\nDetails are in {LOG_NAME} in the chosen folder."
+            text += f"\nLog: {log_path()}"
         self.status.set(text)
         if error:
             messagebox.showerror(TITLE, f"Something went wrong: {error}", parent=self.root)

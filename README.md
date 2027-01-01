@@ -28,7 +28,9 @@ in a folder named like `meshes_backup_20270101_120000`. Copy its contents back
 over your folder.
 
 **Log:** each time you change files (not with Preview), the app adds the details to
-`NifUtilities_log.txt` in the folder you chose. You can delete it at any time.
+`NifUtilities_log.txt`, next to `NifUtilities.exe`. The newest run is at the end.
+It contains the full paths of your folders, so check it before you share it. You can
+delete it at any time.
 
 **Why does Windows warn me?** Windows shows this for apps without a paid signing
 certificate. Some antivirus programs also flag apps made this way by mistake. All

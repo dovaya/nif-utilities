@@ -1,3 +1,4 @@
+import gc
 import sys
 import tempfile
 import time
@@ -7,7 +8,6 @@ from pathlib import Path
 from unittest import mock
 
 from nif_utilities.gui import App, remove_logo
-from nif_utilities.log import LOG_NAME
 from nif_utilities.tools import TOOLS
 from nif_utilities.tools.base import Result, Tool
 from tests.sample_nif import HAIR_TINT, make_nif
@@ -22,13 +22,22 @@ class GuiTest(unittest.TestCase):
             self.root = tk.Tk()
         except tk.TclError as exc:
             self.skipTest(f"no display: {exc}")
-        self.addCleanup(self.root.destroy)
+        self.addCleanup(self.close_window)
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.folder = Path(temporary.name) / "meshes"
         self.folder.mkdir()
         self.nif = self.folder / "hair.nif"
         self.nif.write_bytes(BROKEN)
+        self.log = self.folder.with_name("log.txt")
+        patch = mock.patch("nif_utilities.gui.log_path", return_value=self.log)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def close_window(self):
+        self.root.destroy()
+        del self.root
+        gc.collect()  # Tk crashes if the thread of a later test does this
 
     def finish(self, app):
         deadline = time.monotonic() + 10
@@ -44,18 +53,17 @@ class GuiTest(unittest.TestCase):
         self.finish(app)
         self.assertIn("1 would change", app.status.get())
         self.assertEqual(self.nif.read_bytes(), BROKEN)
-        log = self.folder / LOG_NAME
-        self.assertFalse(log.exists())
+        self.assertFalse(self.log.exists())
 
         app.run_button.invoke()
         self.finish(app)
         self.assertIn("1 changed", app.status.get())
         self.assertIn("Originals saved in", app.status.get())
         self.assertEqual(self.nif.read_bytes(), FIXED)
-        self.assertIn("Changed: hair.nif", log.read_text(encoding="utf-8"))
+        self.assertIn("[CHANGED] hair.nif", self.log.read_text(encoding="utf-8"))
 
     def test_nothing_is_changed_without_a_log(self):
-        (self.folder / LOG_NAME).mkdir()  # makes it impossible to write the log
+        self.log.mkdir()  # makes it impossible to write the log
         app = App(self.root)
         app.folder.set(str(self.folder))
         app.run_button.invoke()
