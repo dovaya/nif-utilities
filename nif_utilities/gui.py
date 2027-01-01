@@ -128,7 +128,8 @@ class App:
         self.option_values = {}
         self.option_entries = []
         for row, option in enumerate(tool.options):
-            value = self.option_values[option.key] = tk.StringVar()
+            start = "" if option.default is None else str(option.default)
+            value = self.option_values[option.key] = tk.StringVar(value=start)
             entry = ttk.Entry(self.options_frame, textvariable=value, width=6)
             self.option_entries.append(entry)
             ttk.Label(self.options_frame, text=option.label).grid(
@@ -283,6 +284,31 @@ class App:
             self.root.destroy()
 
 
+def remove_logo(root):
+    """Replace the logo of Tk, which Windows shows if a window has no icon.
+
+    The title bar gets an empty icon. The taskbar gets the standard Windows one,
+    because an empty button there would be hard to find.
+    """
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32")
+    user32.CreateIcon.restype = wintypes.HICON
+    user32.LoadIconW.argtypes = [wintypes.HINSTANCE, ctypes.c_void_p]
+    user32.LoadIconW.restype = wintypes.HICON
+    user32.SendMessageW.argtypes = [
+        wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM
+    ]
+    empty = user32.CreateIcon(None, 16, 16, 1, 1, b"\xff" * 32, b"\x00" * 32)
+    standard = user32.LoadIconW(None, 32512)  # IDI_APPLICATION
+
+    root.update()  # the window frame exists only once the window is shown
+    frame = int(root.wm_frame(), 16)
+    for size, icon in ((0, empty), (1, standard)):  # ICON_SMALL, ICON_BIG
+        user32.SendMessageW(frame, 0x0080, size, icon)  # WM_SETICON
+
+
 def main():
     if sys.platform == "win32":
         import ctypes
@@ -293,4 +319,6 @@ def main():
             pass
     root = tk.Tk()
     App(root)
+    if sys.platform == "win32":
+        remove_logo(root)
     root.mainloop()

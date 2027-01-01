@@ -108,9 +108,10 @@ TOOL = Tool(
         NumberOption(
             key="threshold",
             label="Alpha threshold",
-            help="Optional, 1 to 255. Higher makes hair thinner. Empty keeps it as it is.",
+            help="1 to 255. Higher makes hair thinner. Empty keeps each file's own value.",
             minimum=1,
             maximum=255,
+            default=40,
         ),
     ),
 )

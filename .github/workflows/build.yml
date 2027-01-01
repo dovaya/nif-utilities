@@ -26,7 +26,7 @@ jobs:
       - name: Build
         run: |
           python -m pip install pyinstaller==6.22.3
-          python -m PyInstaller --onefile --windowed --name NifUtilities --paths . nif_utilities/__main__.py
+          python -m PyInstaller --onefile --windowed --icon NONE --name NifUtilities --paths . nif_utilities/__main__.py
 
       - name: Check that the app opens
         run: |

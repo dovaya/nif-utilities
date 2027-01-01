@@ -1,3 +1,4 @@
+import sys
 import tempfile
 import time
 import tkinter as tk
@@ -5,9 +6,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from nif_utilities.gui import App
+from nif_utilities.gui import App, remove_logo
 from nif_utilities.tools import TOOLS
 from nif_utilities.tools.base import Result, Tool
+from tests.sample_nif import HAIR_TINT, make_nif
 from tests.test_batch import BROKEN, FIXED
 
 OTHER_TOOL = Tool("Other", "Does nothing.", "Do nothing", lambda data: Result(data, [], []))
@@ -46,7 +48,30 @@ class GuiTest(unittest.TestCase):
         self.finish(app)
         self.assertIn("1 changed", app.status.get())
         self.assertIn("Originals saved in", app.status.get())
+        self.assertEqual(
+            self.nif.read_bytes(), make_nif([("Hair", HAIR_TINT, 0, (4844, 40))])
+        )
+
+    def test_empty_threshold_keeps_the_old_one(self):
+        app = App(self.root)
+        self.assertEqual(app.option_values["threshold"].get(), "40")
+        app.option_values["threshold"].set("")
+        app.folder.set(str(self.folder))
+        app.run_button.invoke()
+        self.finish(app)
         self.assertEqual(self.nif.read_bytes(), FIXED)
+
+    @unittest.skipUnless(sys.platform == "win32", "only Windows shows the logo of Tk")
+    def test_logo_is_replaced(self):
+        import ctypes
+
+        App(self.root)
+        remove_logo(self.root)
+        get_icon = ctypes.WinDLL("user32").SendMessageW
+        get_icon.restype = ctypes.c_void_p
+        frame = ctypes.c_void_p(int(self.root.wm_frame(), 16))
+        small, big = (get_icon(frame, 0x007F, size, 0) for size in (0, 1))  # WM_GETICON
+        self.assertTrue(small and big and small != big)
 
     def test_bad_input_is_explained(self):
         app = App(self.root)

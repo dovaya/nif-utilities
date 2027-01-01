@@ -13,13 +13,14 @@ class Result(NamedTuple):
 
 @dataclass(frozen=True)
 class NumberOption:
-    """A whole number that the user may fill in. Left empty, it is None."""
+    """A whole number that the user can change. Left empty, it is None."""
 
     key: str  # the name of the argument of Tool.process
     label: str
     help: str
     minimum: int
     maximum: int
+    default: int | None = None  # what the field starts with
 
     def parse(self, text):
         text = text.strip()
