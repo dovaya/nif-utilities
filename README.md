@@ -120,7 +120,7 @@ older than the one it was built on.
 4. Click **Apply** to modify the files.
 
 For a complete example, see the step-by-step guide
-[Fixing the hair of KS Hairdos SSE](docs/ks-hairdos-sse-guide.md). It covers Mod
+[Fixing the hair of KS Hairdos SSE](docs/how-to-use-hair-transparency-fix.md). It covers Mod
 Organizer 2 and Vortex, backups, and testing in the game.
 
 ### Backups
