@@ -1,11 +1,10 @@
 """Write what each run did to its own text file, in a folder next to the app."""
 
-import sys
 from collections import Counter
 from datetime import datetime, timedelta
-from pathlib import Path
 
 from nif_utilities import batch
+from nif_utilities.paths import app_folder
 
 
 LOG_FOLDER = "Logs"
@@ -15,13 +14,9 @@ WIDTH = 70
 
 def new_log_path():
     """Return an unused path for the log of a run. Does not create it."""
-    if getattr(sys, "frozen", False):  # running as NifUtilities.exe
-        app_folder = Path(sys.executable).parent
-    else:
-        app_folder = Path(__file__).parents[1]
     time = datetime.now()
     while True:
-        path = app_folder / LOG_FOLDER / f"NifUtilities_{time:%Y%m%d_%H%M%S}.txt"
+        path = app_folder() / LOG_FOLDER / f"NifUtilities_{time:%Y%m%d_%H%M%S}.txt"
         if not path.exists():
             return path
         time += timedelta(seconds=1)

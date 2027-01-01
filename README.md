@@ -63,8 +63,8 @@ flag "Hair Soft Lighting". Decals, such as eyebrows, are not modified.
 
 1. Download `NifUtilities.exe` from the
    [latest release](https://github.com/dovaya/nif-utilities/releases/latest).
-2. Move it to a folder of your choice, for example in Documents. Logs are saved next
-   to it, so the folder must be writable.
+2. Move it to a folder of your choice, for example in Documents. Logs and
+   settings are saved next to it, so the folder must be writable.
 3. Run `NifUtilities.exe`. No installation is required.
 
 Windows may show the message "Windows protected your PC", because the application has
@@ -133,6 +133,12 @@ folder.
 Each time files are modified, the details are saved as a text file in the `Logs`
 folder next to the application. Logs contain full folder paths, which may include your
 user name. Check them before sharing them.
+
+### Settings
+
+The application remembers the last used NIF folder and backup location. They are saved
+in `NifUtilities.ini` next to the application, each time **Preview** or **Apply** is
+used. To reset them, close the application and delete this file.
 
 ## Development
 
