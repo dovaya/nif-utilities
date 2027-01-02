@@ -21,6 +21,10 @@ behind the hair are visible through it.
 
 **Supported files:** Skyrim LE (2011), Skyrim SE and AE.
 
+<img width="1920" height="1080" alt="Example Transparency Fix (Before and After) 1" src="https://github.com/user-attachments/assets/e48a25a2-f285-43ce-96b4-05a561500348" />
+<img width="1920" height="1080" alt="Example Transparency Fix (Before and After) 2" src="https://github.com/user-attachments/assets/0cafcba3-b411-41ff-8fec-10b667cd7b17" />
+<img width="1920" height="1080" alt="Example Transparency Fix (Before and After) 3" src="https://github.com/user-attachments/assets/8b76f2ef-e042-4e02-8bdd-da3ebee19a78" />
+
 #### Background
 
 Hair meshes use a texture with an alpha channel to show individual strands. The
