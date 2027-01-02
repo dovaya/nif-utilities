@@ -4,6 +4,8 @@ This guide shows how to use the [Hair Transparency Fix](../README.md#hair-transp
 on a real mod, from the download to the test in the game. It uses
 [KS Hairdos SSE](https://www.nexusmods.com/skyrimspecialedition/mods/6817) for Skyrim Special Edition, but it is equivalent for Skyrim LE, Enderal and Enderal SE together with any compatible hair mod.
 
+<img width="1920" height="1080" alt="Example: Transparency Fix Before and After" src="https://github.com/user-attachments/assets/654dd4ee-0a71-45ef-bd3d-7e42219b0ce9" />
+
 ## TL;DR
 
 For experienced mod users:
